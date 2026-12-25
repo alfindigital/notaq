@@ -1,9 +1,10 @@
 import { Link, useRouter } from "@tanstack/react-router";
+import type { ErrorComponentProps } from "@tanstack/react-router";
 
 // Shared route fallbacks used by both the router defaults (src/router.tsx)
 // and the root route (src/routes/__root.tsx). Single source of truth.
 
-export function RouteErrorFallback({ error, reset }: { error: Error; reset: () => void }) {
+export function RouteErrorFallback({ error, reset }: ErrorComponentProps) {
   if (import.meta.env.DEV) console.error(error);
   const router = useRouter();
   return (
@@ -11,7 +12,7 @@ export function RouteErrorFallback({ error, reset }: { error: Error; reset: () =
       <div className="max-w-md text-center">
         <h1 className="t-h2 text-foreground">Halaman gagal dimuat</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {error?.message || "Coba muat ulang atau kembali ke beranda."}
+          {(error as Error | undefined)?.message || "Coba muat ulang atau kembali ke beranda."}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
