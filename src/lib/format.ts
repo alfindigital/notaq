@@ -4,6 +4,20 @@ export function formatIDR(n: number): string {
   return "Rp" + sign + Math.abs(v).toLocaleString("id-ID");
 }
 
+/** Ringkas ala UMKM: 1.250.000 → "1,25jt", 45.000 → "45rb". */
+export function formatIDRShort(n: number): string {
+  const v = Math.round(Number.isFinite(n) ? n : 0);
+  const sign = v < 0 ? "-" : "";
+  const a = Math.abs(v);
+  if (a >= 1_000_000_000) return `Rp${sign}${trim(a / 1_000_000_000)}M`;
+  if (a >= 1_000_000) return `Rp${sign}${trim(a / 1_000_000)}jt`;
+  if (a >= 10_000) return `Rp${sign}${Math.round(a / 1000)}rb`;
+  return "Rp" + sign + a.toLocaleString("id-ID");
+}
+function trim(n: number): string {
+  return n.toFixed(n < 10 ? 2 : 1).replace(/\.?0+$/, "").replace(".", ",");
+}
+
 /** Parse free-typed Rp input ("25.000", "Rp 25000", "25,000") into integer. */
 export function parseIDRInput(s: string): number {
   if (!s) return 0;

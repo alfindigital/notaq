@@ -52,12 +52,80 @@ function PengaturanPage() {
       <h1 className="sr-only">Pengaturan Bisnis & Backup Data Nota</h1>
       <BusinessSection />
       <DisplaySection />
+      <TargetSection />
       <PresetSection />
       
       <BackupSection />
     </div>
   );
 }
+
+function TargetSection() {
+  const qc = useQueryClient();
+  const { data: prefs } = useQuery({ queryKey: ["prefs"], queryFn: () => db.getPrefs() });
+  const [daily, setDaily] = useState("");
+  const [monthly, setMonthly] = useState("");
+
+  useEffect(() => {
+    if (!prefs) return;
+    setDaily(prefs.targetDaily ? formatIDRInput(prefs.targetDaily) : "");
+    setMonthly(prefs.targetMonthly ? formatIDRInput(prefs.targetMonthly) : "");
+  }, [prefs?.targetDaily, prefs?.targetMonthly]);
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const cur = prefs ?? await db.getPrefs();
+      await db.setPrefs({
+        ...cur,
+        targetDaily: parseIDRInput(daily),
+        targetMonthly: parseIDRInput(monthly),
+      });
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["prefs"] });
+      toast.success("Target disimpan.");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const reformat = (v: string) => {
+    const n = parseIDRInput(v);
+    return n ? formatIDRInput(n) : "";
+  };
+
+  return (
+    <Section title="Target omset">
+      <Card className="p-3 space-y-3">
+        <p className="text-xs text-muted-foreground">Muncul sebagai progress bar di Beranda. Kosongkan kalau tidak dipakai.</p>
+        <div className="space-y-1.5">
+          <Label htmlFor="target-daily">Target harian</Label>
+          <Input
+            id="target-daily"
+            inputMode="numeric"
+            placeholder="0"
+            value={daily}
+            onChange={(e) => setDaily(reformat(e.target.value))}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="target-monthly">Target bulanan</Label>
+          <Input
+            id="target-monthly"
+            inputMode="numeric"
+            placeholder="0"
+            value={monthly}
+            onChange={(e) => setMonthly(reformat(e.target.value))}
+          />
+        </div>
+        <Button onClick={() => save.mutate()} disabled={save.isPending} className="w-full">
+          <Save className="h-4 w-4 mr-1.5" /> Simpan target
+        </Button>
+      </Card>
+    </Section>
+  );
+}
+
+
 
 function DisplaySection() {
   const qc = useQueryClient();
@@ -66,7 +134,7 @@ function DisplaySection() {
   const { theme, setTheme } = useTheme();
 
   const toggleHide = useMutation({
-    mutationFn: async () => { await db.setPrefs({ hideAmounts: !hide }); },
+    mutationFn: async () => { await db.setPrefs({ ...(prefs ?? await db.getPrefs()), hideAmounts: !hide }); },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["prefs"] }),
     onError: (e: Error) => toast.error(e.message),
   });
@@ -229,7 +297,7 @@ function PresetSection() {
           <Input aria-label="Nama preset" placeholder="Nama item" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} enterKeyHint="next" className="h-11 rounded-xl" />
           <div className="flex gap-2 items-end">
             <div className="flex-1 space-y-1">
-              <Label className="text-[10px] text-muted-foreground">Harga</Label>
+              <Label className="text-xs text-muted-foreground">Harga</Label>
               <Input
                 aria-label="Harga jual preset"
                 inputMode="decimal" enterKeyHint="next" placeholder="0"
@@ -240,7 +308,7 @@ function PresetSection() {
               />
             </div>
             <div className="flex-1 space-y-1">
-              <Label className="text-[10px] text-muted-foreground">Modal</Label>
+              <Label className="text-xs text-muted-foreground">Modal</Label>
               <Input
                 aria-label="Modal preset"
                 inputMode="decimal" enterKeyHint="done" placeholder="0"
@@ -342,6 +410,12 @@ function BackupSection() {
       a.remove();
       // Defer revoke so Safari/iOS finishes the download.
       setTimeout(() => URL.revokeObjectURL(url), 4000);
+      // Mark last backup for the Beranda reminder.
+      try {
+        const prefs = await db.getPrefs();
+        await db.setPrefs({ ...prefs, lastBackupAt: new Date().toISOString(), notesAtLastBackup: data.data.notes.length });
+        qc.invalidateQueries({ queryKey: ["prefs"] });
+      } catch { /* non-fatal */ }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Gagal export.");
     }

@@ -15,15 +15,17 @@ function read(): Theme {
     const stored = window.localStorage.getItem(THEME_KEY) as Theme | null;
     if (stored === "light" || stored === "dark") return (current = stored);
   } catch { /* localStorage unavailable (Safari private, disabled cookies) */ }
-  try {
-    current = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  } catch { current = "light"; }
+  // Default: light. Users can opt into dark via Pengaturan.
+  current = "light";
   return current;
 }
 
 function apply(theme: Theme) {
   if (typeof document !== "undefined") {
     document.documentElement.classList.toggle("dark", theme === "dark");
+    // Sinkron warna status-bar OS (Chrome mobile, PWA standalone).
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#0b0b0d" : "#f5f3ee");
   }
   try { window.localStorage.setItem(THEME_KEY, theme); } catch { /* ignore quota/private-mode */ }
 }

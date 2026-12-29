@@ -7,10 +7,14 @@ import { toast } from "sonner";
 const OmsetChart = lazy(() => import("@/components/OmsetChart"));
 
 import { db, aggregate, dailyBuckets, calcNoteTotals, hasMissingCost } from "@/lib/storage";
-import { formatIDR, formatDateID } from "@/lib/format";
+import { formatIDR, formatIDRShort, formatDateID } from "@/lib/format";
 import { SkelHero, SkelListItem, Skel } from "@/components/Skeleton";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { PullToRefreshIndicator } from "@/components/PullToRefreshIndicator";
+import { BackupReminder } from "@/components/BackupReminder";
+import { A2HSPrompt } from "@/components/A2HSPrompt";
+import { TargetProgress } from "@/components/TargetProgress";
+import { Insights } from "@/components/Insights";
 import { SITE_URL } from "@/lib/site";
 
 export const Route = createFileRoute("/")({
@@ -73,6 +77,7 @@ function Beranda() {
   const stats = useMemo(() => aggregate(notes, range), [notes, range]);
   const buckets = useMemo(() => dailyBuckets(notes, 7), [notes]);
   const recent = useMemo(() => [...notes].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 5), [notes]);
+
   const missingCost = useMemo(() => hasMissingCost(notes), [notes]);
   const hide = !!prefs?.hideAmounts;
   const loading = notesQ.isPending;
@@ -82,10 +87,14 @@ function Beranda() {
     toast.success("Diperbarui", { duration: 1500 });
   });
 
+
   return (
     <div className="space-y-5">
       <h1 className="sr-only">Notaku — Dashboard Nota & Rekap Omset UMKM</h1>
       <PullToRefreshIndicator {...ptr} />
+      <A2HSPrompt />
+      {!loading && notes.length > 0 && <BackupReminder />}
+
 
 
 
@@ -108,19 +117,26 @@ function Beranda() {
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-3 gap-2">
         {loading ? (
           <>
+            <SkelHero />
             <SkelHero />
             <SkelHero />
           </>
         ) : (
           <>
-            <HeroCard label="Omset" amount={stats.omset} sub={`${stats.count} nota`} hide={hide} />
-            <HeroCard label="Laba" amount={stats.laba} sub={missingCost ? "Sebagian item belum bermodal" : "Laba kotor"} hide={hide} tone="accent" />
+            <HeroCard label="Nota" amount={stats.count} hide={false} isCount />
+            <HeroCard label="Omset" amount={stats.omset} hide={hide} />
+            <HeroCard label="Laba" amount={stats.laba} hide={hide} />
           </>
         )}
       </div>
+
+      {!loading && missingCost && <p className="t-caption">Laba kotor: Sebagian item belum bermodal</p>}
+      {!loading && <TargetProgress range={range} />}
+      {!loading && <Insights hide={prefs?.hideAmounts ?? true} />}
+
 
       {loading ? (
         <section className="rounded-2xl bg-card border border-border shadow-soft p-3 space-y-2">
@@ -190,12 +206,20 @@ function Beranda() {
   );
 }
 
-function HeroCard({ label, amount, sub, hide, tone }: { label: string; amount: number; sub: string; hide: boolean; tone?: "accent" }) {
+function HeroCard({ label, amount, hide, isCount }: { label: string; amount: number; hide: boolean; isCount?: boolean }) {
+  const useShort = !isCount && Math.abs(amount) >= 10_000_000;
+  const display = isCount
+    ? amount.toLocaleString("id-ID")
+    : hide ? "•••" : useShort ? formatIDRShort(amount) : formatIDR(amount);
   return (
-    <div className={"rounded-2xl border border-border shadow-soft p-4 " + (tone === "accent" ? "bg-accent/40" : "bg-card")}>
+    <div className="rounded-2xl border border-border shadow-soft p-3 bg-card">
       <div className="t-eyebrow">{label}</div>
-      <div className="t-display mt-1.5 tabular-nums">{hide ? "•••••" : formatIDR(amount)}</div>
-      <div className="t-caption mt-0.5">{sub}</div>
+      <div
+        className="t-display mt-1.5 tabular-nums"
+        title={!isCount && !hide ? formatIDR(amount) : undefined}
+      >
+        {display}
+      </div>
     </div>
   );
 }

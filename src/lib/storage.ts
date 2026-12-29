@@ -95,6 +95,13 @@ export type Note = z.infer<typeof NoteSchema>;
 
 export const PrefsSchema = z.object({
   hideAmounts: z.boolean().default(false),
+  lastBackupAt: z.string().default(""),          // ISO string
+  notesAtLastBackup: z.number().int().min(0).default(0),
+  installPromptDismissedAt: z.string().default(""),
+  targetDaily: z.number().int().min(0).max(1_000_000_000).default(0),
+  targetMonthly: z.number().int().min(0).max(1_000_000_000).default(0),
+  achievementsSeen: z.array(z.string()).default([]),
+  onboardedAt: z.string().default(""),
 });
 export type Prefs = z.infer<typeof PrefsSchema>;
 

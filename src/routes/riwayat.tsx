@@ -123,6 +123,11 @@ function RiwayatList() {
     toast.success("Diperbarui", { duration: 1500 });
   });
 
+  // Preload the date-picker chunk so it opens instantly on first tap.
+  useEffect(() => {
+    import("@/components/ui/calendar").catch(() => undefined);
+  }, []);
+
   // Parse smart query (amount op)
   const parsedAmount = useMemo(() => parseAmountQuery(q), [q]);
   const textQ = (parsedAmount ? parsedAmount.rest : q).trim();
