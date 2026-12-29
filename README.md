@@ -11,7 +11,10 @@ Aplikasi web untuk pemilik warung, toko kecil, dan jasa yang ingin bikin nota at
 - Buat nota dengan item, diskon, dan catatan pelanggan; simpan daftar pelanggan dan preset item agar input lebih cepat.
 - Struk bisa dibagikan sebagai gambar atau teks, termasuk kirim ke WhatsApp pelanggan.
 - Riwayat semua nota dengan filter, dan halaman detail tiap nota.
-- Beranda berisi rekap omset hari ini dan bulan ini, grafik 7 hari, dan laba kotor bila harga modal diisi.
+- Beranda berisi jumlah nota, omset, dan laba kotor untuk hari ini atau bulan ini, ditambah grafik 7 hari. Laba dihitung bila harga modal diisi.
+- Target omset harian dan bulanan (opsional) tampil sebagai bilah kemajuan. Mulai dari 3 nota, Beranda juga menampilkan catatan singkat seperti item terlaris dan hari paling ramai.
+- Pengingat backup muncul bila backup terakhir lebih dari 7 hari dan ada 5 nota baru.
+- Halaman pertanyaan umum ada di `/faq`.
 - Pengaturan usaha (nama, logo), backup dan restore data dalam file JSON.
 - Bisa dipasang di HP (PWA) dan dibuka lagi tanpa internet setelah dibuka pertama kali.
 - Data nota disimpan di browser (IndexedDB) dan tidak dikirim ke server aplikasi. Situs di Lovable menambahkan skrip statistik pengunjung miliknya sendiri.
@@ -30,6 +33,8 @@ bun run dev
 ```
 
 Perintah lain: `bun run lint`, `bun run build`.
+
+Kode ini disamakan dengan versi yang tayang pada 30 Desember 2026. Situsnya dibangun di Lovable dan tidak ikut berubah saat repo ini diperbarui.
 
 ## Dokumen lain
 
