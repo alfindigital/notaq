@@ -4,7 +4,7 @@
 
 Aplikasi web untuk pemilik warung, toko kecil, dan jasa yang ingin bikin nota atau struk dari HP, lalu mengirimnya ke pelanggan lewat WhatsApp. Gratis, tanpa login. Nama aplikasi di situs adalah Notaku; nama repo ini `notaq`.
 
-**Coba langsung: https://notaq.lovable.app**
+**Coba langsung: https://nota.alfindigital.com**
 
 ## Yang bisa dilakukan
 
