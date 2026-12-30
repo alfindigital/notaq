@@ -3,7 +3,7 @@ import { formatIDR, formatDateID } from "@/lib/format";
 
 type Bucket = { date: string; omset: number };
 
-function OmsetChart({ buckets }: { buckets: Bucket[] }) {
+function OmsetChart({ buckets, hide }: { buckets: Bucket[]; hide: boolean }) {
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...buckets.map((b) => b.omset));
   const n = buckets.length || 1;
@@ -46,7 +46,7 @@ function OmsetChart({ buckets }: { buckets: Bucket[] }) {
           style={{ left: `${((hover + 0.5) / n) * 100}%` }}
         >
           <div className="text-muted-foreground">{formatDateID(buckets[hover].date + "T00:00:00")}</div>
-          <div className="font-medium">{formatIDR(buckets[hover].omset)}</div>
+          <div className="font-medium">{formatIDR(buckets[hover].omset, hide)}</div>
         </div>
       )}
     </div>

@@ -5,6 +5,7 @@ import { Search, FileText, ChevronRight, Plus, Tag, Calendar, X, ArrowUpDown, Tr
 import { toast } from "sonner";
 
 import { db, calcNoteTotals, deriveTags, type Note } from "@/lib/storage";
+import { useHideAmounts } from "@/hooks/useHideAmounts";
 import { formatIDR, formatDate } from "@/lib/format";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
@@ -99,6 +100,7 @@ function highlight(text: string, q: string): React.ReactNode {
 }
 
 function RiwayatList() {
+  const hide = useHideAmounts();
   const qc = useQueryClient();
   const notesQ = useQuery({ queryKey: ["notes"], queryFn: () => db.getNotes() });
   const notes = notesQ.data ?? [];
@@ -250,8 +252,8 @@ function RiwayatList() {
         <div className="text-[11px] text-muted-foreground uppercase tracking-wider">{periodLabel}{tag ? ` · #${tag}` : ""}</div>
         <div className="grid grid-cols-3 gap-2">
           <Stat label="Nota" value={String(summary.count)} />
-          <Stat label="Omset" value={formatIDR(summary.omset)} />
-          <Stat label="Laba" value={formatIDR(summary.laba)} />
+          <Stat label="Omset" value={formatIDR(summary.omset, hide)} />
+          <Stat label="Laba" value={formatIDR(summary.laba, hide)} />
         </div>
       </div>
 
@@ -376,6 +378,7 @@ function RiwayatList() {
                   <NoteRow
                     key={n.id}
                     note={n}
+                    hide={hide}
                     q={textQ}
                     selectMode={selectMode}
                     checked={selected.has(n.id)}
@@ -446,11 +449,11 @@ function RiwayatList() {
   );
 }
 
-function NoteRow({ note: n, q, selectMode, checked, onLongPress, onToggle }: {
-  note: Note; q: string; selectMode: boolean; checked: boolean;
+function NoteRow({ note: n, hide, q, selectMode, checked, onLongPress, onToggle }: {
+  note: Note; hide: boolean; q: string; selectMode: boolean; checked: boolean;
   onLongPress: () => void; onToggle: () => void;
 }) {
-  const t = calcNoteTotals(n);
+  const amount = formatIDR(calcNoteTotals(n).total, hide);
   const timer = useRef<number | null>(null);
   const fired = useRef(false);
 
@@ -482,7 +485,7 @@ function NoteRow({ note: n, q, selectMode, checked, onLongPress, onToggle }: {
               <div className="text-xs text-muted-foreground mt-0.5 truncate">{n.number} · {n.items.length} item</div>
             </div>
           </div>
-          <div className="font-display font-semibold tracking-tight tabular-nums">{formatIDR(t.total)}</div>
+          <div className="font-display font-semibold tracking-tight tabular-nums">{amount}</div>
         </button>
       </li>
     );
@@ -510,7 +513,7 @@ function NoteRow({ note: n, q, selectMode, checked, onLongPress, onToggle }: {
           </div>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="font-display font-semibold tracking-tight tabular-nums">{formatIDR(t.total)}</div>
+          <div className="font-display font-semibold tracking-tight tabular-nums">{amount}</div>
           <ChevronRight className="h-4 w-4 text-muted-foreground" />
         </div>
       </Link>

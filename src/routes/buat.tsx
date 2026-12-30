@@ -12,6 +12,7 @@ import {
   generateNoteNumber, uid,
   type Note, type NoteItem, type Preset,
 } from "@/lib/storage";
+import { useHideAmounts } from "@/hooks/useHideAmounts";
 import { formatIDR, formatIDRInput, parseIDRInput, toDateInput } from "@/lib/format";
 import { tapHaptic } from "@/lib/haptic";
 
@@ -144,6 +145,7 @@ function DateChip({ date, onChange }: { date: string; onChange: (v: string) => v
 }
 
 function BuatPage() {
+  const hide = useHideAmounts();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const search = Route.useSearch();
@@ -362,7 +364,7 @@ function BuatPage() {
                           <BookmarkPlus className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                           <span className="truncate">{it.name}</span>
                         </span>
-                        <span className="text-muted-foreground shrink-0">{formatIDR(it.price)}</span>
+                        <span className="text-muted-foreground shrink-0">{formatIDR(it.price, hide)}</span>
                       </button>
                     ))}
                   </div>
@@ -383,7 +385,7 @@ function BuatPage() {
               >
                 <Plus className="h-3 w-3 text-muted-foreground" />
                 <span className="font-medium truncate max-w-[120px]">{p.name}</span>
-                <span className="text-muted-foreground tabular-nums">{formatIDR(p.price)}</span>
+                <span className="text-muted-foreground tabular-nums">{formatIDR(p.price, hide)}</span>
               </button>
             ))}
           </div>
@@ -394,6 +396,7 @@ function BuatPage() {
             <ItemRow
               key={i}
               item={it}
+              hide={hide}
               presets={presets}
               onChange={(p) => updateItem(i, p)}
               onRemove={items.length > 1 ? () => removeItem(i) : undefined}
@@ -418,13 +421,13 @@ function BuatPage() {
 
       {/* Summary */}
       <div className="rounded-2xl bg-card border border-border shadow-soft p-3 space-y-1.5 text-sm">
-        <Row label="Subtotal" value={formatIDR(totals.subtotal)} muted />
-        {discount > 0 && <Row label="Diskon" value={"− " + formatIDR(discount)} muted />}
+        <Row label="Subtotal" value={formatIDR(totals.subtotal, hide)} muted />
+        {discount > 0 && <Row label="Diskon" value={"− " + formatIDR(discount, hide)} muted />}
         
         <div className="h-px bg-border my-1" />
         <div className="flex items-end justify-between">
           <span className="text-muted-foreground">Total</span>
-          <span className="font-display font-semibold text-2xl tracking-tight tabular-nums">{formatIDR(totals.total)}</span>
+          <span className="font-display font-semibold text-2xl tracking-tight tabular-nums">{formatIDR(totals.total, hide)}</span>
         </div>
       </div>
 
@@ -441,8 +444,8 @@ function Row({ label, value, muted }: { label: React.ReactNode; value: React.Rea
   return <div className={cn("flex justify-between", muted && "text-muted-foreground")}><span>{label}</span><span className="tabular-nums">{value}</span></div>;
 }
 
-type ItemRowProps = { item: NoteItem; presets?: Preset[]; onChange: (p: Partial<NoteItem>) => void; onRemove?: () => void };
-const ItemRow = memo(({ item, presets = [], onChange, onRemove }: ItemRowProps) => {
+type ItemRowProps = { item: NoteItem; hide: boolean; presets?: Preset[]; onChange: (p: Partial<NoteItem>) => void; onRemove?: () => void };
+const ItemRow = memo(({ item, hide, presets = [], onChange, onRemove }: ItemRowProps) => {
   const [showCost] = useState(item.cost > 0);
   const [focused, setFocused] = useState(false);
   const sugs = useMemo(() => {
@@ -473,7 +476,7 @@ const ItemRow = memo(({ item, presets = [], onChange, onRemove }: ItemRowProps) 
                 className="tap w-full text-left px-3 py-2 text-sm hover:bg-accent flex items-center justify-between gap-2"
               >
                 <span className="truncate font-medium">{p.name}</span>
-                <span className="text-muted-foreground text-xs tabular-nums shrink-0">{formatIDR(p.price)}</span>
+                <span className="text-muted-foreground text-xs tabular-nums shrink-0">{formatIDR(p.price, hide)}</span>
               </button>
             ))}
           </div>
@@ -495,7 +498,7 @@ const ItemRow = memo(({ item, presets = [], onChange, onRemove }: ItemRowProps) 
         <div className="relative flex-1">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">Rp</span>
           <input
-            aria-label="Harga satuan"
+            aria-label="Harga satuan" type={hide ? "password" : "text"} autoComplete="off"
             inputMode="decimal" enterKeyHint="next" placeholder="0"
             value={formatIDRInput(item.price)} onChange={(e) => onChange({ price: parseIDRInput(e.target.value) })}
             onFocus={(e) => e.target.select()}
@@ -509,7 +512,7 @@ const ItemRow = memo(({ item, presets = [], onChange, onRemove }: ItemRowProps) 
           <div className="relative flex-1">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-[10px]">Rp</span>
             <input
-              aria-label="Harga modal per item"
+              aria-label="Harga modal per item" type={hide ? "password" : "text"} autoComplete="off"
               inputMode="decimal" placeholder="0"
               value={formatIDRInput(item.cost)} onChange={(e) => onChange({ cost: parseIDRInput(e.target.value) })}
               onFocus={(e) => e.target.select()}
@@ -600,6 +603,7 @@ function ExtrasRow({
 
 function DiscountChip({ discount, setDiscount }: { discount: number; setDiscount: (n: number) => void }) {
   const [open, setOpen] = useState(false);
+  const hide = useHideAmounts();
   const [draft, setDraft] = useState<string>(discount ? formatIDRInput(discount) : "");
   useEffect(() => { if (!open) setDraft(discount ? formatIDRInput(discount) : ""); }, [discount, open]);
   function commit() { setDiscount(parseIDRInput(draft)); }
@@ -617,14 +621,14 @@ function DiscountChip({ discount, setDiscount }: { discount: number; setDiscount
                 : "bg-card border border-border border-dashed text-muted-foreground hover:text-foreground"
             )}
           >
-            {hasDiscount ? <>Diskon {formatIDR(discount)}</> : <><Plus className="h-3 w-3" /> Diskon</>}
+            {hasDiscount ? <>Diskon {formatIDR(discount, hide)}</> : <><Plus className="h-3 w-3" /> Diskon</>}
           </button>
         </PopoverTrigger>
         <PopoverContent className="w-60 p-2" align="start">
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">Rp</span>
             <Input
-              aria-label="Nominal diskon"
+              aria-label="Nominal diskon" type={hide ? "password" : "text"} autoComplete="off"
               inputMode="decimal" enterKeyHint="done" placeholder="0"
               value={draft}
               onChange={(e) => setDraft(formatIDRInput(parseIDRInput(e.target.value)))}

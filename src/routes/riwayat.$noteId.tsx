@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 
 import { db, calcNoteTotals } from "@/lib/storage";
+import { useHideAmounts } from "@/hooks/useHideAmounts";
 import { formatIDR, formatDateTime } from "@/lib/format";
 import { buildReceiptText, renderReceiptPNG, sharePNG, waLink } from "@/lib/receipt";
 import { tapHaptic } from "@/lib/haptic";
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/riwayat/$noteId")({
 });
 
 function NoteDetail() {
+  const hide = useHideAmounts();
   const { noteId } = Route.useParams();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -35,7 +37,7 @@ function NoteDetail() {
 
   const ref = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
-  const text = useMemo(() => (note && business ? buildReceiptText(note, business) : ""), [note, business]);
+  const text = useMemo(() => (note && business ? buildReceiptText(note, business, hide) : ""), [note, business, hide]);
 
   const del = useMutation({
     mutationFn: async () => { await db.setNotes(notes.filter((n) => n.id !== noteId)); },
@@ -135,9 +137,9 @@ function NoteDetail() {
             <li key={i} className="px-4 py-3 flex justify-between text-sm">
               <div className="min-w-0">
                 <div className="font-medium truncate">{it.name}</div>
-                <div className="text-xs text-muted-foreground mt-0.5">{it.qty} × {formatIDR(it.price)}</div>
+                <div className="text-xs text-muted-foreground mt-0.5">{it.qty} × {formatIDR(it.price, hide)}</div>
               </div>
-              <div className="font-medium">{formatIDR(it.qty * it.price)}</div>
+              <div className="font-medium">{formatIDR(it.qty * it.price, hide)}</div>
             </li>
           ))}
         </ul>
@@ -148,19 +150,24 @@ function NoteDetail() {
         return (
           <section aria-labelledby="nota-ringkasan" className="rounded-2xl bg-card border border-border shadow-soft p-4 space-y-2 text-sm">
             <h2 id="nota-ringkasan" className="sr-only">Ringkasan</h2>
-            <Row label="Subtotal" value={<RollingIDR value={totals.subtotal} />} muted />
+            <Row label="Subtotal" value={hide ? "•••" : <RollingIDR value={totals.subtotal} />} muted />
             {note.discount > 0 && (
-              <Row label="Diskon" value={"− " + formatIDR(note.discount)} muted />
+              <Row label="Diskon" value={"− " + formatIDR(note.discount, hide)} muted />
             )}
             <div className="h-px bg-border my-1" />
             <div className="flex items-end justify-between">
               <span className="text-muted-foreground">Total</span>
-              <RollingIDR value={totals.total} className="font-display font-semibold text-2xl tracking-tight" />
+              <span className="font-display font-semibold text-2xl tracking-tight">{hide ? "•••" : <RollingIDR value={totals.total} />}</span>
             </div>
           </section>
         );
       })()}
 
+      {hide && (
+        <p className="text-sm text-muted-foreground">
+          Nominal pada struk juga disembunyikan. Untuk menyertakan harga, tampilkan nominal di Pengaturan.
+        </p>
+      )}
       <div className="grid grid-cols-3 gap-2 pt-2">
         <ActionTile icon={<ImageIcon className="h-5 w-5" />} label="PNG" onClick={shareImage} loading={busy} />
         <ActionTile icon={<Copy className="h-5 w-5" />} label="Salin" onClick={copyText} />
@@ -168,7 +175,7 @@ function NoteDetail() {
       </div>
 
       <div style={{ position: "fixed", left: -10000, top: 0 }}>
-        <ReceiptCard ref={ref} note={note} business={business} />
+        <ReceiptCard hide={hide} ref={ref} note={note} business={business} />
       </div>
     </div>
   );

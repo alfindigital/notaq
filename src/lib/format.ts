@@ -1,4 +1,5 @@
-export function formatIDR(n: number): string {
+export function formatIDR(n: number, hide = false): string {
+  if (hide) return "•••";
   const v = Math.round(Number.isFinite(n) ? n : 0);
   const sign = v < 0 ? "-" : "";
   return "Rp" + sign + Math.abs(v).toLocaleString("id-ID");

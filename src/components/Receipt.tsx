@@ -3,9 +3,9 @@ import type { Business, Note } from "@/lib/storage";
 import { calcNoteTotals } from "@/lib/storage";
 import { formatIDR, formatDateTime } from "@/lib/format";
 
-interface Props { note: Note; business: Business }
+interface Props { note: Note; business: Business; hide: boolean }
 
-export const Receipt = forwardRef<HTMLDivElement, Props>(function Receipt({ note, business }, ref) {
+export const Receipt = forwardRef<HTMLDivElement, Props>(function Receipt({ note, business, hide }, ref) {
   const totals = calcNoteTotals(note);
   return (
     <div
@@ -38,13 +38,13 @@ export const Receipt = forwardRef<HTMLDivElement, Props>(function Receipt({ note
       {note.items.map((it, i) => (
         <div key={i} style={{ marginBottom: 4 }}>
           <div>{it.name}</div>
-          <Row left={`  ${it.qty} × ${formatIDR(it.price)}`} right={formatIDR(it.qty * it.price)} />
+          <Row left={`  ${it.qty} × ${formatIDR(it.price, hide)}`} right={formatIDR(it.qty * it.price, hide)} />
         </div>
       ))}
       <Divider />
-      <Row left="Subtotal" right={formatIDR(totals.subtotal)} />
-      {note.discount > 0 ? <Row left="Diskon" right={"- " + formatIDR(note.discount)} /> : null}
-      <Row left={<strong>TOTAL</strong>} right={<strong>{formatIDR(totals.total)}</strong>} bold />
+      <Row left="Subtotal" right={formatIDR(totals.subtotal, hide)} />
+      {note.discount > 0 ? <Row left="Diskon" right={"- " + formatIDR(note.discount, hide)} /> : null}
+      <Row left={<strong>TOTAL</strong>} right={<strong>{formatIDR(totals.total, hide)}</strong>} bold />
       <Divider />
       {note.note ? (
         <div style={{ marginTop: 4, fontStyle: "italic" }}>Catatan: {note.note}</div>

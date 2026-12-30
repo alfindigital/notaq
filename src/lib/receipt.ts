@@ -2,7 +2,7 @@ import type { Business, Note } from "./storage";
 import { calcNoteTotals } from "./storage";
 import { formatIDR, formatDateTime } from "./format";
 
-export function buildReceiptText(note: Note, business: Business): string {
+export function buildReceiptText(note: Note, business: Business, hide: boolean): string {
   const lines: string[] = [];
   if (business.name) lines.push(`*${business.name}*`);
   if (business.address) lines.push(business.address);
@@ -15,16 +15,16 @@ export function buildReceiptText(note: Note, business: Business): string {
   const totals = calcNoteTotals(note);
   for (const it of note.items) {
     lines.push(it.name);
-    const left = `  ${it.qty} x ${formatIDR(it.price)}`;
-    const right = formatIDR(it.qty * it.price);
+    const left = `  ${it.qty} x ${formatIDR(it.price, hide)}`;
+    const right = formatIDR(it.qty * it.price, hide);
     lines.push(padBetween(left, right, 32));
   }
   lines.push("--------------------------------");
-  lines.push(padBetween("Subtotal", formatIDR(totals.subtotal), 32));
+  lines.push(padBetween("Subtotal", formatIDR(totals.subtotal, hide), 32));
   if (note.discount > 0) {
-    lines.push(padBetween("Diskon", "- " + formatIDR(note.discount), 32));
+    lines.push(padBetween("Diskon", "- " + formatIDR(note.discount, hide), 32));
   }
-  lines.push(padBetween("*TOTAL*", `*${formatIDR(totals.total)}*`, 32));
+  lines.push(padBetween("*TOTAL*", `*${formatIDR(totals.total, hide)}*`, 32));
   lines.push("--------------------------------");
   if (note.note) lines.push(`Catatan: ${note.note}`);
   if (business.receiptFooter) lines.push(business.receiptFooter);

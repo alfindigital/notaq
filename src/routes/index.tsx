@@ -7,6 +7,7 @@ import { toast } from "sonner";
 const OmsetChart = lazy(() => import("@/components/OmsetChart"));
 
 import { db, aggregate, dailyBuckets, calcNoteTotals, hasMissingCost } from "@/lib/storage";
+import { useHideAmounts } from "@/hooks/useHideAmounts";
 import { formatIDR, formatIDRShort, formatDateID } from "@/lib/format";
 import { SkelHero, SkelListItem, Skel } from "@/components/Skeleton";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
@@ -72,14 +73,13 @@ function Beranda() {
   const notesQ = useQuery({ queryKey: ["notes"], queryFn: () => db.getNotes() });
   const notes = notesQ.data ?? [];
   useQuery({ queryKey: ["business"], queryFn: () => db.getBusiness() });
-  const { data: prefs } = useQuery({ queryKey: ["prefs"], queryFn: () => db.getPrefs() });
   const [range, setRange] = useState<"today" | "month">("today");
   const stats = useMemo(() => aggregate(notes, range), [notes, range]);
   const buckets = useMemo(() => dailyBuckets(notes, 7), [notes]);
   const recent = useMemo(() => [...notes].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 5), [notes]);
 
   const missingCost = useMemo(() => hasMissingCost(notes), [notes]);
-  const hide = !!prefs?.hideAmounts;
+  const hide = useHideAmounts();
   const loading = notesQ.isPending;
 
   const ptr = usePullToRefresh(async () => {
@@ -135,7 +135,7 @@ function Beranda() {
 
       {!loading && missingCost && <p className="t-caption">Laba kotor: Sebagian item belum bermodal</p>}
       {!loading && <TargetProgress range={range} />}
-      {!loading && <Insights hide={prefs?.hideAmounts ?? true} />}
+      {!loading && <Insights hide={hide} />}
 
 
       {loading ? (
@@ -150,7 +150,7 @@ function Beranda() {
           </div>
           <div className="h-32">
             <Suspense fallback={<div className="h-full w-full rounded-xl bg-muted/40 animate-pulse" />}>
-              <OmsetChart buckets={buckets} />
+              <OmsetChart buckets={buckets} hide={hide} />
             </Suspense>
           </div>
         </section>

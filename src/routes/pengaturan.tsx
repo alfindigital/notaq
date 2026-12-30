@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { db, defaultBusiness, uid, type Business, type Preset } from "@/lib/storage";
 import { useTheme } from "@/lib/theme";
+import { useHideAmounts } from "@/hooks/useHideAmounts";
 import { formatIDR, formatIDRInput, parseIDRInput } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,6 +64,7 @@ function PengaturanPage() {
 function TargetSection() {
   const qc = useQueryClient();
   const { data: prefs } = useQuery({ queryKey: ["prefs"], queryFn: () => db.getPrefs() });
+  const hide = prefs?.hideAmounts ?? true;
   const [daily, setDaily] = useState("");
   const [monthly, setMonthly] = useState("");
 
@@ -101,7 +103,7 @@ function TargetSection() {
           <Label htmlFor="target-daily">Target harian</Label>
           <Input
             id="target-daily"
-            inputMode="numeric"
+            type={hide ? "password" : "text"} autoComplete="off" inputMode="numeric"
             placeholder="0"
             value={daily}
             onChange={(e) => setDaily(reformat(e.target.value))}
@@ -111,7 +113,7 @@ function TargetSection() {
           <Label htmlFor="target-monthly">Target bulanan</Label>
           <Input
             id="target-monthly"
-            inputMode="numeric"
+            type={hide ? "password" : "text"} autoComplete="off" inputMode="numeric"
             placeholder="0"
             value={monthly}
             onChange={(e) => setMonthly(reformat(e.target.value))}
@@ -266,6 +268,7 @@ function BusinessSection() {
 }
 
 function PresetSection() {
+  const hide = useHideAmounts();
   const qc = useQueryClient();
   const { data: presets = [] } = useQuery({ queryKey: ["presets"], queryFn: () => db.getPresets() });
   const [name, setName] = useState("");
@@ -300,7 +303,7 @@ function PresetSection() {
               <Label className="text-xs text-muted-foreground">Harga</Label>
               <Input
                 aria-label="Harga jual preset"
-                inputMode="decimal" enterKeyHint="next" placeholder="0"
+                type={hide ? "password" : "text"} autoComplete="off" inputMode="decimal" enterKeyHint="next" placeholder="0"
                 value={formatIDRInput(price)}
                 onChange={(e) => setPrice(parseIDRInput(e.target.value))}
                 onFocus={(e) => e.target.select()}
@@ -311,7 +314,7 @@ function PresetSection() {
               <Label className="text-xs text-muted-foreground">Modal</Label>
               <Input
                 aria-label="Modal preset"
-                inputMode="decimal" enterKeyHint="done" placeholder="0"
+                type={hide ? "password" : "text"} autoComplete="off" inputMode="decimal" enterKeyHint="done" placeholder="0"
                 value={formatIDRInput(cost)}
                 onChange={(e) => setCost(parseIDRInput(e.target.value))}
                 onFocus={(e) => e.target.select()}
@@ -338,14 +341,14 @@ function PresetSection() {
                     />
                     <div className="flex gap-2">
                       <Input
-                        inputMode="decimal"
+                        type={hide ? "password" : "text"} autoComplete="off" inputMode="decimal"
                         value={formatIDRInput(p.price)}
                         onChange={(e) => updatePreset(p.id, { price: parseIDRInput(e.target.value) })}
                         onFocus={(e) => e.target.select()}
                         className="h-9 rounded-lg text-right text-xs"
                       />
                       <Input
-                        inputMode="decimal"
+                        type={hide ? "password" : "text"} autoComplete="off" inputMode="decimal"
                         value={formatIDRInput(p.cost || 0)}
                         onChange={(e) => updatePreset(p.id, { cost: parseIDRInput(e.target.value) })}
                         onFocus={(e) => e.target.select()}
@@ -366,8 +369,8 @@ function PresetSection() {
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="text-sm font-medium truncate">{p.name}</div>
                       <div className="flex gap-3 text-xs text-muted-foreground">
-                        <span>Harga {formatIDR(p.price)}</span>
-                        <span>Modal {formatIDR(p.cost || 0)}</span>
+                        <span>Harga {formatIDR(p.price, hide)}</span>
+                        <span>Modal {formatIDR(p.cost || 0, hide)}</span>
                       </div>
                     </div>
                     <div className="flex items-center gap-1">
